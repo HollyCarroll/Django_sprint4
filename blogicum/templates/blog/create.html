@@ -1,25 +1,13 @@
 {% extends "base.html" %}
 {% load django_bootstrap5 %}
 {% block title %}
-  {% if '/edit/' in request.path %}
-    Редактирование публикации
-  {% elif "/delete/" in request.path %}
-    Удаление публикации
-  {% else %}
-    Добавление публикации
-  {% endif %}
+  {% if '/edit/' in request.path %}Редактирование публикации{% elif '/delete/' in request.path %}Удаление публикации{% else %}Добавление публикации{% endif %}
 {% endblock %}
 {% block content %}
   <div class="col d-flex justify-content-center">
-    <div class="card" style="width: 40rem;">
+    <div class="card" style="width: 40rem">
       <div class="card-header">
-        {% if '/edit/' in request.path %}
-          Редактирование публикации
-        {% elif '/delete/' in request.path %}
-          Удаление публикации
-        {% else %}
-          Добавление публикации
-        {% endif %}
+        {% if '/edit/' in request.path %}Редактирование публикации{% elif '/delete/' in request.path %}Удаление публикации{% else %}Добавление публикации{% endif %}
       </div>
       <div class="card-body">
         <form method="post" enctype="multipart/form-data">
@@ -30,10 +18,12 @@
             <article>
               {% if form.instance.image %}
                 <a href="{{ form.instance.image.url }}" target="_blank">
-                  <img class="border-3 rounded img-fluid img-thumbnail mb-2" src="{{ form.instance.image.url }}">
+                  <img class="border-3 rounded img-fluid img-thumbnail mb-2" src="{{ form.instance.image.url }}" />
                 </a>
               {% endif %}
-              <p>{{ form.instance.pub_date|date:"d E Y" }} | {% if form.instance.location and form.instance.location.is_published %}{{ form.instance.location.name }}{% else %}Планета Земля{% endif %}<br>
+              <p>
+                {{ form.instance.pub_date|date:"d E Y" }} | {% if form.instance.location and form.instance.location.is_published %}{{ form.instance.location.name }}{% else %}Планета Земля{% endif %}<br />
+              </p>
               <h3>{{ form.instance.title }}</h3>
               <p>{{ form.instance.text|linebreaksbr }}</p>
             </article>
@@ -43,4 +33,41 @@
       </div>
     </div>
   </div>
+
+  <script>
+    (function () {
+      const form = document.querySelector('form');
+      const input = document.querySelector('input[name="pub_date"]');
+      if (!form || !input) return;
+
+      // Показать пользователю его локальное время вместо UTC-значения из БД
+      function utcToLocal() {
+        if (!input.value) return;
+        // значение из Django — UTC-наив, добавляем Z чтобы JS понял, что это UTC
+        const d = new Date(input.value + 'Z');
+        if (isNaN(d.getTime())) return;
+        // форматируем в локальное YYYY-MM-DDTHH:MM
+        const pad = (n) => String(n).padStart(2, '0');
+        input.value =
+          d.getFullYear() + '-' +
+          pad(d.getMonth() + 1) + '-' +
+          pad(d.getDate()) + 'T' +
+          pad(d.getHours()) + ':' +
+          pad(d.getMinutes());
+      }
+
+      // Перед отправкой перевести локальное время в UTC-наив
+      function localToUtc() {
+        if (!input.value) return;
+        // без Z → JS трактует как локальное время браузера
+        const d = new Date(input.value);
+        if (isNaN(d.getTime())) return;
+        // toISOString → UTC, обрезаем до минут
+        input.value = d.toISOString().slice(0, 16);
+      }
+
+      utcToLocal();                       // при загрузке формы
+      form.addEventListener('submit', localToUtc);   // при отправке
+    })();
+  </script>
 {% endblock %}

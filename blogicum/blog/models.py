@@ -8,11 +8,7 @@ User = get_user_model()
 
 
 class Category(PublishedAndCreatedAt):
-    # Надо исправить:
-    # Все магические числа выносим в константы (не файл settings.py).
     title = models.CharField('Заголовок', max_length=FIELDS_MAX_LENGTH)
-    # Надо исправить:
-    # Для всех полей нужны verbose_name на русском языке.
     description = models.TextField('Описание')
     slug = models.SlugField(
         'Идентификатор',
@@ -68,6 +64,11 @@ class Post(PublishedAndCreatedAt):
         Category, null=True,
         on_delete=models.SET_NULL,
         verbose_name='Категория'
+    )
+    is_draft = models.BooleanField(
+        'Черновик',
+        default=False,
+        help_text='Черновик виден только автору. Вы можете опубликовать пост.'
     )
 
     class Meta:

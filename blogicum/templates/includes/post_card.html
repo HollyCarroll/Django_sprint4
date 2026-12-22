@@ -1,22 +1,30 @@
 <div class="col d-flex justify-content-center">
-  <div class="card" style="width: 40rem;">
+  <div class="card" style="width: 40rem">
     <div class="card-body">
       {% if post.image %}
         <a href="{{ post.image.url }}" target="_blank">
-          <img class="border-3 rounded img-fluid img-thumbnail mb-2 mx-auto d-block" src="{{ post.image.url }}">
+          <img class="border-3 rounded img-fluid img-thumbnail mb-2 mx-auto d-block" src="{{ post.image.url }}" />
         </a>
       {% endif %}
-      <h5 class="card-title">{{ post.title }}</h5>
+      <h5 class="card-title">
+        {{ post.title }}
+        {% if not post.is_published %}
+          <span class="badge bg-secondary">Скрыт администрацией</span>
+        {% elif post.is_draft %}
+          <span class="badge bg-warning text-dark">Черновик</span>
+        {% endif %}
+      </h5>
       <h6 class="card-subtitle mb-2 text-muted">
         <small>
           {% if not post.is_published %}
-            <p class="text-danger">Пост снят с публикации админом</p>
+            <p class="text-danger">Пост скрыт администрацией и виден только вам</p>
+          {% elif post.is_draft %}
+            <p class="text-warning">Черновик — виден только вам</p>
           {% elif not post.category.is_published %}
-            <p class="text-danger">Выбранная категория снята с публикации админом</p>
+            <p class="text-danger">Выбранная категория снята с публикации администрацией</p>
           {% endif %}
-          {{ post.pub_date|date:"d E Y, H:i" }} | {% if post.location and post.location.is_published %}{{ post.location.name }}{% else %}Планета Земля{% endif %}<br>
-          От автора <a class="text-muted" href="{% url 'blog:profile' post.author.username %}">@{{ post.author.username }}</a> в
-          категории {% include "includes/category_link.html" %}
+          {{ post.pub_date|date:"d E Y, H:i" }} | {% if post.location and post.location.is_published %}{{ post.location.name }}{% else %}Планета Земля{% endif %}<br />
+          От автора <a class="text-muted" href="{% url 'blog:profile' post.author.username %}">@{{ post.author.username }}</a> в категории {% include "includes/category_link.html" %}
         </small>
       </h6>
       <p class="card-text">{{ post.text|truncatewords:10 }}</p>

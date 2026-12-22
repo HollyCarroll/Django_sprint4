@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load django_bootstrap5 %}
+
+{% block title %}
+  Вход в панель управления
+{% endblock %}
+
+{% block content %}
+  <div class="col-md-6 mx-auto">
+    <h2 class="mb-4">Вход в панель управления</h2>
+
+    {% if form.errors %}
+      <div class="alert alert-danger">
+        Неверное имя пользователя или пароль.
+      </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+      <div class="alert alert-warning">
+        Вы вошли как <strong>{{ user.username }}</strong>, но у вас недостаточно прав
+        для просмотра этой страницы. Попробуйте войти под другой учётной записью.
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'admin:login' %}">
+      {% csrf_token %}
+      {% bootstrap_form form %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      {% bootstrap_button button_type="submit" content="Войти" %}
+    </form>
+  </div>
+{% endblock %}

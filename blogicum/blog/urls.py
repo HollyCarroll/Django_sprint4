@@ -42,6 +42,11 @@ urlpatterns = [
         name='delete_post',
     ),
     path(
+        'posts/<int:post_id>/publish/',
+        views.publish_post,
+        name='publish_post',
+    ),
+    path(
         'posts/<int:post_id>/comment/',
         views.add_comment,
         name='add_comment',

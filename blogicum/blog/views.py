@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
@@ -6,6 +7,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 from django.views.generic import (
     CreateView, DeleteView, DetailView, ListView, UpdateView,
 )
@@ -30,6 +32,7 @@ def filter_published(posts):
     """Оставляет только посты, доступные всем посетителям."""
     return posts.filter(
         is_published=True,
+        is_draft=False,
         category__is_published=True,
         pub_date__lte=timezone.now(),
     )
@@ -106,7 +109,7 @@ class ProfileUpdateView(LoginRequiredMixin, UpdateView):
     context_object_name = 'profile'
 
     def get_object(self, queryset=None):
-        return User.objects.get(pk=self.request.user.pk)
+        return get_object_or_404(User, pk=self.request.user.pk)
 
     def get_success_url(self):
         return reverse('blog:profile', args=(self.object.username,))
@@ -158,8 +161,10 @@ class PostAuthorMixin(LoginRequiredMixin):
     pk_url_kwarg = 'post_id'
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         post = get_object_or_404(Post, pk=kwargs['post_id'])
-        if request.user.is_authenticated and post.author != request.user:
+        if post.author != request.user:
             return redirect('blog:post_detail', post_id=post.pk)
         return super().dispatch(request, *args, **kwargs)
 
@@ -205,10 +210,12 @@ class CommentAuthorMixin(LoginRequiredMixin):
     pk_url_kwarg = 'comment_id'
 
     def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
         comment = get_object_or_404(
             Comment, pk=kwargs['comment_id'], post_id=kwargs['post_id']
         )
-        if request.user.is_authenticated and comment.author != request.user:
+        if comment.author != request.user:
             return redirect('blog:post_detail', post_id=kwargs['post_id'])
         return super().dispatch(request, *args, **kwargs)
 
@@ -224,3 +231,29 @@ class CommentUpdateView(CommentAuthorMixin, UpdateView):
 
 class CommentDeleteView(CommentAuthorMixin, DeleteView):
     """Удаление комментария."""
+
+
+@login_required
+@require_POST
+def publish_post(request, post_id):
+    """Автор публикует свой черновик. Скрытый админом обычный пост — нельзя."""
+    post = get_object_or_404(Post, pk=post_id)
+
+    if post.author != request.user:
+        return redirect('blog:post_detail', post_id=post.pk)
+
+    # Черновик публикует сам автор: снимаем is_draft и гарантируем is_published.
+    if post.is_draft:
+        post.is_draft = False
+        post.is_published = True
+        post.save(update_fields=['is_draft', 'is_published'])
+        return redirect('blog:post_detail', post_id=post.pk)
+
+    # Обычный пост, скрытый администратором, автор публиковать не может.
+    if not post.is_published:
+        messages.warning(
+            request,
+            'Пост скрыт администрацией и не может быть опубликован вами.'
+        )
+
+    return redirect('blog:post_detail', post_id=post.pk)
